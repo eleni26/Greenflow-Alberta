@@ -3,9 +3,8 @@
 Factory: **adf-greenflow** (resource group `rg-greenflow`, Canada Central)
 Source: **AER ST60**, crude oil and bitumen batteries' monthly flaring, venting and production data
 
-> The JSON definitions of these pipelines, datasets and linked services are exported to this folder
-> automatically through ADF Git integration (Manage → Git configuration, root folder `/adf`).
 > This README documents the design and every dynamic expression.
+> Screenshots of each pipeline are in [`/images`](../images).
 
 ## Architecture
 
@@ -62,6 +61,8 @@ ST60_2026-MM.csv    (static.aer.ca) ── PL_Load_Monthly     ─►  ADLS raw/
 
 ### 1. `PL_Backfill_Archive` (one-time history load, 2020–2025)
 
+![PL_Backfill_Archive](../images/adf_pl_backfill_archive.png)
+
 ```
 ForEach (Sequential)
   Items: @createArray('2020','2021','2022','2023','2024','2025')
@@ -82,6 +83,8 @@ Why two copies: ADF cannot unzip while reading from an HTTP source (`UserErrorSo
 so the ZIP is saved to ADLS first, then unzipped from there. The original ZIPs stay in `raw/st60/zip/`.
 
 ### 2. `PL_Load_Monthly` (current year, monthly CSVs)
+
+![PL_Load_Monthly](../images/adf_pl_load_monthly.png)
 
 Parameter: `startMonth` (String, default `2026-01-01`)
 
@@ -105,7 +108,13 @@ stops at the month before last):
 month = @formatDateTime(addToTime(pipeline().parameters.startMonth, item(), 'Month'), 'yyyy-MM')
 ```
 
-### 3. `PL_Load_Staging` (all raw CSVs → SQL)
+### 3. `PL_Load_Staging` (all raw CSVs → SQL → Silver → Gold)
+
+```
+Copy_To_Staging ──✓──► SP_Load_Silver (silver.usp_load_st60) ──✓──► SP_Build_Gold (gold.usp_build_star)
+```
+
+![PL_Load_Staging](../images/adf_pl_load_staging.png)
 
 `Copy_To_Staging`:
 
@@ -122,7 +131,7 @@ month = @formatDateTime(addToTime(pipeline().parameters.startMonth, item(), 'Mon
 ### 4. `PL_Master_GreenFlow` (planned)
 
 ```
-Execute PL_Load_Monthly ──► Execute PL_Load_Staging ──► SP silver.usp_load_st60 ──► SP gold.usp_build_star
+Execute PL_Load_Monthly ──► Execute PL_Load_Staging
 ```
 + monthly schedule trigger (after AER publishes, end of month). `PL_Backfill_Archive` is
 run manually only when history must be reloaded.

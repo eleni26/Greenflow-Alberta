@@ -3,20 +3,20 @@
 Can Alberta's oil and gas operators produce more while flaring and venting less?
 Capstone project, SAIT Business Intelligence & Data Analytics.
 
-**Stack:** Azure Data Factory · ADLS Gen2 · Azure SQL Database · Power BI
-**Architecture:** Medallion (Bronze → Silver → Gold), fully automated from the AER website
-**Data:** Alberta Energy Regulator (AER) ST60, 2020-01 to 2026-09, 689,005 battery-month rows
+- **Stack:** Azure Data Factory · ADLS Gen2 · Azure SQL Database · Power BI
+- **Architecture:** Medallion (Bronze → Silver → Gold), fully automated from the AER website
+- **Data:** Alberta Energy Regulator (AER) ST60, 2020-01 to 2026-09, 689,005 battery-month rows
 
 ## Power BI dashboard (methane review)
 
-![Early Warning](images/images/dashboard_early_warning.png)
-![Historical](images/images/dashboard_historical.png)
-![Data Quality](images/images/dashboard_data_quality.png)
+![Early Warning](dashboard_early_warning.png)
+![Historical](dashboard_historical.png)
+![Data Quality](dashboard_data_quality.png)
 
 ## Azure resources and data model
 
-![Resource group rg-greenflow](images/images/azure_resource_group.png)
-![Power BI model](images/images/powerbi_model.png)
+![Resource group rg-greenflow](azure_resource_group.png)
+![Power BI model](powerbi_model.png)
 
 ---
 
@@ -82,7 +82,7 @@ ST60_2026-MM.csv    (static.aer.ca) ── PL_Load_Monthly     ─►  ADLS raw/
 
 ### 1. `PL_Backfill_Archive` (one-time history load, 2020–2025)
 
-![PL_Backfill_Archive](images/images/adf_pl_backfill_archive.png)
+![PL_Backfill_Archive](adf_pl_backfill_archive.png)
 
 ```
 ForEach (Sequential)
@@ -105,7 +105,7 @@ so the ZIP is saved to ADLS first, then unzipped from there. The original ZIPs s
 
 ### 2. `PL_Load_Monthly` (current year, monthly CSVs)
 
-![PL_Load_Monthly](images/images/adf_pl_load_monthly.png)
+![PL_Load_Monthly](adf_pl_load_monthly.png)
 
 Parameter: `startMonth` (String, default `2026-01-01`)
 
@@ -131,7 +131,7 @@ month = @formatDateTime(addToTime(pipeline().parameters.startMonth, item(), 'Mon
 
 ### 3. `PL_Load_Staging` (all raw CSVs → SQL → Silver → Gold)
 
-![PL_Load_Staging](images/images/adf_pl_load_staging.png)
+![PL_Load_Staging](adf_pl_load_staging.png)
 
 ```
 Copy_To_Staging ──✓──► SP_Load_Silver (silver.usp_load_st60) ──✓──► SP_Build_Gold (gold.usp_build_star)

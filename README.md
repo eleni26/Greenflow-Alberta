@@ -7,6 +7,44 @@ Capstone project, SAIT Business Intelligence & Data Analytics.
 - **Architecture:** Medallion (Bronze → Silver → Gold), fully automated from the AER website
 - **Data:** Alberta Energy Regulator (AER) ST60, 2020-01 to 2026-09, 689,005 battery-month rows
 
+**Proposed client:** Alberta Energy Regulator (AER) environmental analysts.
+**Question they need answered:** which operators should we review first for methane from venting and flaring?
+
+## Key findings
+
+- **88 operators** fall in the Priority or Review tiers for Apr–Sep 2026, out of 315 eligible operators.
+- Province-wide methane intensity (MAGDI) dropped from **174 to 98** m³ MAV per 1,000 BOE between 2020 and 2025.
+- Venting fell from **24% to 10%** of gas disposal (2020 → 2025), but venting still drives **89%** of methane-weighted volume, because vented gas is almost pure methane.
+- MAGDI fell **13.87%** in 2025 compared with 2024.
+- **55 operators** are a persistent concern (high both recently and historically), and **32** are new concerns.
+
+## How the score works
+
+**Methane-weighted volume (MAV)** converts vented and flared gas into the methane that actually reaches the air:
+
+```
+MAV = 0.90 × vented gas + 0.018 × flared gas
+```
+
+- Vented gas is released unburned and is about **90% methane** → weight 0.90
+- Flares burn about 98% of methane, so about **2%** slips through: 0.90 × 0.02 → weight 0.018 (adjustable with the *Flare efficiency* filter)
+
+**Methane intensity (MAGDI)** = MAV ÷ production in BOE × 1,000 (BOE = oil m³ × 6.29 + gas 10³m³ × 5.89)
+
+**Review tiers.** Each eligible operator gets one point per flag over the latest six months:
+
+| Flag | Rule |
+|------|------|
+| 1. High intensity | Six-month MAGDI above the median of eligible operators |
+| 2. Rising trend | Last 3 months more than 10% above the previous 3 (threshold adjustable: 5/10/15/20%) |
+| 3. High volume | Top 25% of eligible operators by MAV |
+
+Score 0 = Low signal · 1 = Watch · 2 = Review · 3 = Priority
+
+**Eligibility.** Production > 0 and all 6 months reported. Missing months are never treated as zero; excluded operators get a status, not a tier.
+
+**Limits.** Vented + flared gas is not total methane (no leak/fugitive data). Tiers are review priorities, not compliance findings. Battery locations are approximate (±2 km).
+
 ## Power BI dashboard (methane review)
 
 ![Early Warning](dashboard_early_warning.png)
@@ -149,13 +187,13 @@ Copy_To_Staging ──✓──► SP_Load_Silver (silver.usp_load_st60) ──�
 | Pre-copy script | `TRUNCATE TABLE stg.st60_raw` (full reload, so reruns never duplicate) |
 | Mapping | default (CSV columns `Prop_0`…`Prop_28` match the staging table by name) |
 
-### 4. `PL_Master_GreenFlow` (planned)
+### 4. `PL_Master_GreenFlow` (live, monthly trigger)
 
 ```
 Execute PL_Load_Monthly ──► Execute PL_Load_Staging
 ```
-+ monthly schedule trigger (after AER publishes, end of month). `PL_Backfill_Archive` is
-run manually only when history must be reloaded.
+Runs automatically on a monthly schedule trigger (end of month, after AER publishes).
+`PL_Backfill_Archive` is run manually only when history must be reloaded.
 
 ## Run results
 
@@ -163,7 +201,7 @@ run manually only when history must be reloaded.
 |----------|--------|
 | PL_Backfill_Archive | 6 ZIPs → `raw/st60/archive/2020…2025`, 12 CSV + 12 XLSX each |
 | PL_Load_Monthly | 9 CSVs → `raw/st60/archive/2026` (Jan–Sep 2026) |
-| PL_Load_Staging | 81 CSVs → `stg.st60_raw`, 689,086 rows |
+| PL_Load_Staging | 81 CSVs → `stg.st60_raw`, 689,086 rows (Silver removes 81 units rows, one per CSV → **689,005** rows) |
 
 ## Issues found and fixed
 
@@ -176,3 +214,29 @@ run manually only when history must be reloaded.
 | `ForEach should have at least one activity` | Published an empty loop | Add the Copy inside the ForEach first |
 | `Expression of type String does not match 'items'` | Missing `@` in front of `createArray` | Expressions must start with `@` |
 | Unpublished work lost | Browser refresh discards drafts | Publish after every change |
+
+---
+
+# SQL scripts
+
+| Layer | Build script | Check scripts |
+|-------|--------------|---------------|
+| Bronze (staging) | `01_create_staging.sql` | `chk_01` – `chk_09`: rows per month/year, units rows, operator name changes, battery transfers, duplicate codes, location benchmark |
+| Silver | `02_create_silver.sql` | `chk_10`, `chk_11`: Silver row counts, operator code fix |
+| Gold (star schema) | `03_build_star.sql` | `chk_12` – `chk_14`: fact grain, Gold vs source reconciliation, operator SCD Type 2 |
+
+Reference checks pass: totals reconcile to AER ST60, no duplicate battery-months, no orphan keys, no negative volumes.
+
+---
+
+# Team
+
+| Name | Role |
+|------|------|
+| Eleni Liyew ([@eleni26](https://github.com/eleni26)) | Data architecture & modeling: ADF pipelines, Azure SQL medallion layers, star schema |
+| Bhavjeet ([@bhavjeetbrar2-eng](https://github.com/bhavjeetbrar2-eng)) | Data architecture & modeling |
+| Khalid Ndari | Methodology & data sources; links the back end to the dashboard |
+| Mohamed Taarabet | Dashboard design (Figma) & Power BI visuals |
+| Nathan ([@nathansamuda](https://github.com/nathansamuda)) | Power BI visuals |
+
+SAIT Business Intelligence & Data Analytics, 2026. Data: AER ST60 (public). Academic project, not affiliated with the AER.

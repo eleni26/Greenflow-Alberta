@@ -47,6 +47,8 @@ Score 0 = Low signal · 1 = Watch · 2 = Review · 3 = Priority
 
 ## Power BI dashboard (methane review)
 
+**[Open the live interactive dashboard](https://app.powerbi.com/view?r=eyJrIjoiN2U0N2FjMDctZDYyMC00ZTMwLTg3YjEtNmY5NzM0OTAxMzBmIiwidCI6ImY1MmYyMTgzLTlmNjctNGFkMi1iNjU2LTZmNzU0ZmUxOTZjYiIsImMiOjZ9)**
+
 ![Early Warning](dashboard_early_warning.png)
 ![Historical](dashboard_historical.png)
 ![Data Quality](dashboard_data_quality.png)

@@ -12,15 +12,17 @@ Capstone project, SAIT Business Intelligence & Data Analytics.
 
 ## Key findings
 
-- **88 operators** fall in the Priority or Review tiers for Apr–Sep 2026, out of 315 eligible operators.
+- **88 operators** fall in the Priority (8) or Review (80) tiers for Apr–Sep 2026, out of 315 eligible operators.
 - Province-wide methane intensity (MAGDI) dropped from **174 to 98** m³ MAV per 1,000 BOE between 2020 and 2025.
 - Venting fell from **24% to 10%** of gas disposal (2020 → 2025), but venting still drives **89%** of methane-weighted volume, because vented gas is almost pure methane.
-- MAGDI fell **13.87%** in 2025 compared with 2024.
-- **55 operators** are a persistent concern (high both recently and historically), and **32** are new concerns.
+- Methane-weighted volume (MAV) fell **34.0%**, from 140.9M to 93.0M m³, between 2020 and 2025.
+- **Wainwright** is the largest field centre by MAV: 146.8M of 704.4M m³ (about 21%) over 2020–2025.
+- **60 operators** are a persistent concern (high both recently and historically), and **27** are new concerns.
+- The tiers hold up when the flare assumption changes: at 91% flare efficiency instead of 98%, Priority + Review goes from 88 to **84** operators.
 
 ## How the score works
 
-**Methane-weighted volume (MAV)** converts vented and flared gas into the methane that actually reaches the air:
+**Methane-weighted volume (MAV)** converts vented and flared gas into an estimate of the methane that reaches the air:
 
 ```
 MAV = 0.90 × vented gas + 0.018 × flared gas
@@ -43,14 +45,22 @@ Score 0 = Low signal · 1 = Watch · 2 = Review · 3 = Priority
 
 **Eligibility.** Production > 0 and all 6 months reported. Missing months are never treated as zero; excluded operators get a status, not a tier.
 
-**Limits.** Vented + flared gas is not total methane (no leak/fugitive data). Tiers are review priorities, not compliance findings. Battery locations are approximate (±2 km).
+**Limits.** MAGDI is an index of reported venting and flaring, not measured emissions; leaks, pneumatics, tanks and compressors are not covered. The 90% methane content and 98% flare efficiency are assumptions (91% is tested on the Data Quality page). Thresholds are analytical choices, not AER rules, and tiers are review priorities, not compliance findings. Battery locations are approximate (±2 km).
 
 ## Power BI dashboard (methane review)
 
 **[Open the live interactive dashboard](https://app.powerbi.com/view?r=eyJrIjoiN2U0N2FjMDctZDYyMC00ZTMwLTg3YjEtNmY5NzM0OTAxMzBmIiwidCI6ImY1MmYyMTgzLTlmNjctNGFkMi1iNjU2LTZmNzU0ZmUxOTZjYiIsImMiOjZ9)**
 
+**Early Warning:** which operators to review first, by methane intensity and trend, with a map of battery locations.
+
 ![Early Warning](dashboard_early_warning.png)
+
+**Historical:** MAV and MAGDI for 2020–2025, a breakdown by field centre → operator → battery, and recent vs historical concern.
+
 ![Historical](dashboard_historical.png)
+
+**Data Quality:** reporting coverage, excluded operators, trend-threshold and flare-efficiency sensitivity, and methodology.
+
 ![Data Quality](dashboard_data_quality.png)
 
 ## Azure resources and data model
